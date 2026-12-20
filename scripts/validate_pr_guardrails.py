@@ -103,18 +103,32 @@ def function_block(lines: list[str], start: int) -> str:
 def check_shape_dedup(path: str, text: str, out: list[Finding]) -> None:
     lines = text.splitlines()
     for i, line in enumerate(lines):
-        if not re.search(r"\bdef\s+\w*dedup\w*|\bdedup_cross_window\s*\(", line):
+        if not re.search(
+            r"\bdef\s+\w*(?:dedup|same_coda|one_view_per_coda)\w*\s*\(",
+            line, re.I,
+        ):
             continue
         block = function_block(lines, i)
-        if not re.search(r"(shape|similar|signature|gap.sequence|ici)", block, re.I):
-            continue
-        if re.search(r"(absolute.?time|event.?time|timestamp|overlap|intersect|start_time|end_time)", block, re.I):
-            continue
-        out.append(Finding(
-            path, i + 1, "M03",
-            "Cross-window/shape deduplication appears not to require absolute-time event matching.",
-            "Do not remove rows on gap-shape similarity alone; require same-event absolute-time overlap or another prespecified identity key.",
-        ))
+        shape_match = re.search(
+            r"(shape|similar|signature|gap.sequence|ici|"
+            r"gaps?\s*(?:within|<=|<|difference)|"
+            r"(?:within|<=|<).{0,35}gaps?)",
+            block, re.I,
+        )
+        # A same-event deduplicator must compare absolute positions as well as
+        # interval shape. Merely grouping by date/tag/count is not an event key.
+        absolute_match = re.search(
+            r"(absolute.?time|event.?time|timestamp|time.?overlap|"
+            r"intersect|start_time|end_time|\.times\b|\bTsTo\b|"
+            r"onset.?time|click.?times)",
+            block, re.I,
+        )
+        if shape_match and not absolute_match:
+            out.append(Finding(
+                path, i + 1, "M03",
+                "Cross-tag/window deduplication uses similar gap/ICI shapes without checking absolute event time.",
+                "Do not collapse records on gap similarity alone. Require a prespecified same-event key such as coincident absolute click times/overlap; report shape-only matches as sensitivity, not duplicates.",
+            ))
 
 
 def check_bootstrap(path: str, text: str, out: list[Finding]) -> None:
@@ -224,20 +238,35 @@ def check_source_hashes(path: str, text: str, sources: str, out: list[Finding], 
 def check_cli_replay(path: str, files: Mapping[str, str], out: list[Finding]) -> None:
     if not (path.startswith("experiments/") and path.endswith(".py")):
         return
-    if path.startswith("experiments/tests/") or path.endswith(("_test.py", "_check.py")):
+    parts = PurePosixPath(path).parts
+    name = PurePosixPath(path).name
+    if "tests" in parts or name.startswith("test_") or name.endswith(("_test.py", "_check.py")):
         return
-    docs = files.get("experiments/README.md", "")
-    if re.search(r"python(?:3)?\s+[^\n]{0,180}" + re.escape(path), docs):
-        return
+
+    parent = PurePosixPath(path).parent.as_posix()
+    candidates = []
+    for doc_path, content in files.items():
+        if not doc_path.endswith(".md"):
+            continue
+        if doc_path == "experiments/README.md" or PurePosixPath(doc_path).parent.as_posix() == parent:
+            candidates.append(content)
+
+    command = re.compile(r"(?:^|[\s\x60])(?:python(?:3(?:\.\d+)*)?|(?:[^\s]+/)?python(?:3(?:\.\d+)*)?|\$[A-Za-z_][A-Za-z_0-9]*)\b[^\n]*-I(?:B)?\b")
+    for doc in candidates:
+        for line in doc.splitlines():
+            if path in line and command.search(line):
+                return
+
     out.append(Finding(
         path, 1, "P04",
-        "Changed experiment script has no exact Python replay command in experiments/README.md.",
-        f"Add a copyable command such as python -I {path} <external-input-path> and state expected output and input version.",
+        "Changed experiment script has no exact isolated-Python replay command in its experiment README/plan.",
+        f"Add a copyable command such as python -I {path} <external-input-path> to experiments/README.md or the adjacent plan/README, and state expected output and input version.",
     ))
 
 
-def check_tables(path: str, text: str, out: list[Finding]) -> None:
+def check_tables(path: str, text: str, out: list[Finding], added_line_numbers: Iterable[int] | None = None) -> None:
     lines = text.splitlines()
+    added = set(added_line_numbers) if added_line_numbers is not None else set(range(1, len(lines) + 1))
     i = 0
     while i < len(lines):
         if not lines[i].lstrip().startswith("|"):
@@ -249,6 +278,8 @@ def check_tables(path: str, text: str, out: list[Finding]) -> None:
             i += 1
         expected = block[0][1].count("|")
         for line_no, row in block[1:]:
+            if line_no not in added:
+                continue
             pipes = row.count("|")
             if pipes != expected:
                 out.append(Finding(
@@ -256,7 +287,10 @@ def check_tables(path: str, text: str, out: list[Finding]) -> None:
                     f"Markdown table row has {pipes} pipe separators; this table header has {expected}.",
                     "Keep the same number of cells as the header. Move a misplaced contribution row into the correct table and preserve its content.",
                 ))
-        if len(block) > 1 and not re.fullmatch(
+        separator_line = block[1][0] if len(block) > 1 else None
+        header_added = block[0][0] in added
+        separator_added = separator_line in added if separator_line is not None else False
+        if len(block) > 1 and (header_added or separator_added) and not re.fullmatch(
             r"\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*", block[1][1]
         ):
             out.append(Finding(
@@ -340,7 +374,8 @@ def analyze(
                 check_bootstrap(path, text, findings)
                 check_overlap_groups(path, text, findings)
         if path in RECORD_FILES:
-            check_tables(path, text, findings)
+            current_line_numbers = (added_line_numbers or {}).get(path)
+            check_tables(path, text, findings, current_line_numbers)
             if root is not None:
                 check_links(path, text, additions.get(path, []), root, findings)
         check_cli_replay(path, files, findings)

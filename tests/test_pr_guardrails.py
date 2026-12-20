@@ -45,6 +45,22 @@ class GuardrailTests(unittest.TestCase):
     def test_absolute_time_dedup(self):
         self.no_rule({"x.py": "def dedup_cross_window(rows):\n    return [r for r in rows if absolute_time_overlap(r)]"}, ["x.py"], "M03")
 
+    def test_gap_vector_dedupe_without_absolute_time_is_flagged(self):
+        text = (
+            "def dedupe(events):\n"
+            "    if any(max(abs(x-y) for x,y in zip(e.gaps,o.gaps)) < .002 for o in seen):\n"
+            "        drop(e)\n"
+        )
+        self.rule({"experiments/tail_voice.py": text}, ["experiments/tail_voice.py"], "M03")
+
+    def test_gap_vector_dedupe_with_absolute_click_times_is_not_flagged(self):
+        text = (
+            "def dedupe(events):\n"
+            "    if abs(e.times[0] - o.times[0]) < .02 and max(abs(x-y) for x,y in zip(e.gaps,o.gaps)) < .002:\n"
+            "        drop(e)\n"
+        )
+        self.no_rule({"experiments/tail_voice.py": text}, ["experiments/tail_voice.py"], "M03")
+
     def test_row_bootstrap(self):
         self.rule({"x.py": "def bootstrap_ci(ratios):\n    return random.choices(ratios)"}, ["x.py"], "M04")
 
@@ -89,9 +105,45 @@ class GuardrailTests(unittest.TestCase):
         files = {"experiments/demo.py": "print('analysis')\n", "experiments/README.md": "No command yet.\n"}
         self.rule(files, ["experiments/demo.py"], "P04")
 
+    def test_adjacent_plan_replay_command_is_accepted(self):
+        files = {
+            "experiments/buzz-gap/score.py": "print('score')\n",
+            "experiments/buzz-gap/README.md": '"$PY" -I experiments/buzz-gap/score.py "$D"\n',
+            "experiments/README.md": "Other experiments.\n",
+        }
+        self.no_rule(files, ["experiments/buzz-gap/score.py"], "P04")
+
+    def test_experiment_test_script_is_not_a_replay_target(self):
+        files = {"experiments/test_review_window_roles.py": "import unittest\n"}
+        self.no_rule(files, ["experiments/test_review_window_roles.py"], "P04")
+
     def test_malformed_markdown_table(self):
         text = "| A | B |\n| --- | --- |\n| one | two | three |\n"
         self.rule({"LOG.md": text}, ["LOG.md"], "P05")
+
+    def test_preexisting_malformed_table_row_is_not_reported(self):
+        text = (
+            "| A | B |\n| --- | --- |\n"
+            "| preexisting | malformed | extra |\n"
+            "| new | valid |\n"
+        )
+        self.no_rule(
+            {"LOG.md": text}, ["LOG.md"], "P05",
+            added_lines={"LOG.md": ["| new | valid |"]},
+            added_line_numbers={"LOG.md": [4]},
+        )
+
+    def test_new_malformed_table_row_is_reported_with_base_context(self):
+        text = (
+            "| A | B |\n| --- | --- |\n"
+            "| existing | row |\n"
+            "| new | row | extra |\n"
+        )
+        self.rule(
+            {"LOG.md": text}, ["LOG.md"], "P05",
+            added_lines={"LOG.md": ["| new | row | extra |"]},
+            added_line_numbers={"LOG.md": [4]},
+        )
 
     def test_haifa_source_alias_and_record_hash(self):
         files = {

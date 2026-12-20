@@ -32,3 +32,6 @@ jobs:
           git remote add upstream https://github.com/DenisSergeevitch/whales2human.git
           git fetch upstream main
           python -I scripts/validate_pr_guardrails.py --base upstream/main
+      - name: Read-only dry-run calibration against 12 open PRs
+        continue-on-error: true
+        run: python -I tests/live_pr_calibration.py --base upstream/main
