@@ -2675,7 +2675,7 @@ Use python -I scripts/validate_pr_guardrails.py without --base for a full-tree a
 
 ### Frozen benchmark and current result
 
-The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **25** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
+The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **38** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
 
 The benchmark includes an explicit clean SegmentWhale qualification control, so the mere appearance of the field does not cause a warning. The source-ledger matcher also accepts the documented S05 alias “Haifa annotation CSV” for the downloaded `Haifa_annotations.csv` name, provided the nearby SHA-256 entry is present. A benchmark pass measures only these frozen cases; it does not establish scientific validity or guarantee that every failure mode is detected.
 
@@ -2686,3 +2686,24 @@ The PR-specific rows in LOG.md, DISCOVERY_REVIEWS.md and SOURCES.md are intentio
 The CI validator compares against the canonical upstream/main ref rather than the fork's potentially stale main branch, so inherited upstream changes are not misreported as new PR changes.
 
 M01 qualification examples include explicit statements that S05 annotation labels cannot independently establish caller identity; these are covered by a regression test to prevent warnings on documented corrections.
+
+
+## Live open-PR dry-run calibration (2026-12-21)
+
+The validator was replayed against the actual head trees of 12 recent open upstream PRs in read-only temporary Git worktrees. It inspected file contents as text and did not execute PR code, download datasets or post comments. The sample spans T01 dive/recipient forecasts, T02 rhythm and buzz timing, T03 ending/voice checks, and source/annotation coverage:
+
+`#331, #333, #280, #363, #300, #408, #406, #138, #124, #407, #405, #348`.
+
+**Result: 10/12 PRs had no findings; 2/12 had actionable findings.** The 12-PR replay had zero fetch/validator errors.
+
+| PR | Finding | Audit disposition |
+| --- | --- | --- |
+| #348 | M03 in `experiments/tail_voice.py:69` and `experiments/tail_voice_check.py:166` | Confirmed methodology issue: both implementations deduplicate cross-tag codas by equal click count and similar gap vectors without an absolute-time same-event check. One focused inline peer-review comment was posted. |
+| #300 | P04 in `experiments/trio_choice.py` | Confirmed reproducibility gap: the changed script has a standalone `__main__` entry point, but no exact replay command appears in the applicable experiment README/plan. |
+| Other 10 PRs | No findings | No remaining P03/P04/P05 false positives in this frozen sample. |
+
+Final finding counts were **M03 = 2, P04 = 1, P03 = 0**. Initial over-reporting was corrected before this result was recorded: P03 now understands multiline source-ledger hashes, documented archive/file aliases, tracked derived artifacts and generated replay outputs; P04 recognizes quoted virtual-environment interpreters, module commands, nested experiment documentation and test/check scripts. The remaining #300 P04 is retained because it is a real missing command, not a false positive.
+
+The two #348 M03 findings are two locations for one underlying failure pattern, not two independent biological failures. The same issue was independently reimplemented with the same gap-only identity rule, so agreement between the implementations does not independently validate event deduplication.
+
+**CI evidence:** [GitHub Actions run #50694373103](https://github.com/RenatBogdanov/whales2human/actions/runs/50694373103). It passed 38 unit tests, the frozen benchmark (9/9 historical patterns caught; 0/5 clean controls flagged), the branch validator (0 findings across 9 changed files in 0.094 s), and this 12-PR worktree replay. The live replay is advisory and does not change or block the sampled PRs.
