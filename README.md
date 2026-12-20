@@ -84,3 +84,6 @@ The maintainer reviews PRs one at a time at **22:00 Amsterdam time**. A well-sup
 > *Quod singuli nescimus, una quaeramus.*<br>
 > Let us seek together what none of us knows alone.<br>
 > — Project motto
+
+
+*Draft audit in [PR #222](https://github.com/DenisSergeevitch/whales2human/pull/222): the S01 annotation-row check does not support a longer same-label inter-annotation interval after a W01 hit. No discovery changed; S05 remains unverified.*
