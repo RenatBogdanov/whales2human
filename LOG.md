@@ -51,7 +51,6 @@
 | T-123 | [T-123](theories/failed/duration.md) Buzz duration | Seek new paired tags with measured separation and movement during pursuits | @TeaOwl [#123](https://github.com/DenisSergeevitch/whales2human/pull/123) |
 | T-137 | [Tempo during sparring](theories/failed/sparring-tempo.md) | Seek raw click times with independent track validation on several dates | @vezmenov · [PR #137](https://github.com/DenisSergeevitch/whales2human/pull/137) |
 | F05 · [#140](https://github.com/DenisSergeevitch/whales2human/pull/140) | [Calibrate a rare-event decision rule](experiments/listener-sensitivity.md) | Diagnostic only. Simulate the intended analysis before reserving days. | @ormeilu · [#140](https://github.com/DenisSergeevitch/whales2human/pull/140) |
-
 | T-156 | [Timing risk](theories/failed/timing-risk.md) | Retired warning. Check calibration on new localized pairs. | @TeaOwl [#156](https://github.com/DenisSergeevitch/whales2human/pull/156) |
 | T-174 | [Staying deep](theories/failed/gulf-ascent.md) | Retired adjustment. Seek multiple groups with full dive clocks and verified creak marks. | @vezmenov · [PR #174](https://github.com/DenisSergeevitch/whales2human/pull/174) |
 | T-195 | [Received level during sparring](theories/failed/sparring-level.md) | Check raw levels with independent geometry and separate tracks | @vezmenov · [PR #195](https://github.com/DenisSergeevitch/whales2human/pull/195) |
