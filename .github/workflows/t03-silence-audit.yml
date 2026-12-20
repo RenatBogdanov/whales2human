@@ -1,0 +1,43 @@
+name: T03 ending-silence audit
+
+on:
+  push:
+    branches: [t03-silence-audit]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-s01:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch pinned public S01 table
+        run: |
+          mkdir -p /tmp/whales-data
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/Project-CETI/sw-combinatoriality/7228c8eed2cc27ddd23b74c51aeccec9d762389e/data/sperm-whale-dialogues.csv \
+            --output /tmp/whales-data/sperm-whale-dialogues.csv
+      - name: Replay project W01 baseline scorer
+        run: |
+          python -I experiments/closing.py --dominica \
+            /tmp/whales-data/sperm-whale-dialogues.csv
+      - name: Run primary S01 audit
+        run: |
+          python -I experiments/ending_silence_audit_s01.py \
+            /tmp/whales-data/sperm-whale-dialogues.csv \
+            --json /tmp/ending-silence-s01.json
+      - name: Run independent S01 check
+        run: |
+          python -I experiments/ending_silence_audit_s01_check.py \
+            /tmp/whales-data/sperm-whale-dialogues.csv
+      - name: Preserve machine-readable output
+        uses: actions/upload-artifact@v4
+        with:
+          name: t03-ending-silence-s01-audit
+          path: /tmp/ending-silence-s01.json
+          if-no-files-found: error
