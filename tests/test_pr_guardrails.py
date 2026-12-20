@@ -152,6 +152,56 @@ class GuardrailTests(unittest.TestCase):
         }
         self.no_rule(files, ["experiments/demo.py"], "P03")
 
+
+    def test_hash_on_following_line_in_source_ledger_is_accepted(self):
+        digest = "a" * 64
+        files = {
+            "experiments/demo.py": "# reads spermwhale_sonar_state_series.csv\n",
+            "SOURCES.md": "spermwhale_sonar_state_series.csv SHA-256\n" + digest + "\n",
+        }
+        self.no_rule(files, ["experiments/demo.py"], "P03")
+
+    def test_hash_match_allows_renamed_verified_source(self):
+        digest = "b" * 64
+        files = {
+            "experiments/demo.py": "# input retag.csv\nEXPECTED = \"" + digest + "\"\n",
+            "SOURCES.md": "Original dataset.csv SHA-256 " + digest + "\n",
+        }
+        self.no_rule(files, ["experiments/demo.py"], "P03")
+
+    def test_tracked_generated_csv_is_not_external_source(self):
+        files = {"experiments/demo.py": 'open("paired-starts.csv")\n'}
+        self.no_rule(files, ["experiments/demo.py"], "P03", all_paths=["experiments/paired-starts.csv"])
+
+    def test_generated_replay_and_transfer_outputs_are_not_external_sources(self):
+        text = 'run("--details", "$D/replay.csv")\nrun("--details", "$D/transfer.csv")\n'
+        files = {"experiments/demo.py": text, "SOURCES.md": ""}
+        self.no_rule(files, ["experiments/demo.py"], "P03")
+
+    def test_s06_transport_archive_uses_extracted_file_hash_manifest(self):
+        files = {
+            "experiments/README.md": 'curl -o "$D/s06-v2.zip" archive-url\nunzip "$D/s06-v2.zip"\n',
+            "SOURCES.md": "## S06 depth and posture\nMendeley data release S06\n",
+        }
+        self.no_rule(
+            files, ["experiments/README.md"], "P03",
+            verification_material="S06/sw14_106.mat " + "a" * 64 + "\nunzip extracted S06 files"
+        )
+
+    def test_quoted_environment_runner_is_recognized(self):
+        files = {
+            "experiments/demo.py": 'if __name__ == "__main__": pass\n',
+            "experiments/README.md": '"$P" -I experiments/demo.py "$D/input.csv"\n',
+        }
+        self.no_rule(files, ["experiments/demo.py"], "P04")
+
+    def test_module_runner_is_recognized(self):
+        files = {
+            "experiments/demo.py": 'if __name__ == "__main__": pass\n',
+            "experiments/README.md": '"$P" -m experiments.demo "$D"\n',
+        }
+        self.no_rule(files, ["experiments/demo.py"], "P04")
+
     def test_source_use_log_mention_does_not_hide_later_hash(self):
         filename = "data.csv"
         sources = (

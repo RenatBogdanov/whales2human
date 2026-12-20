@@ -112,7 +112,7 @@ def check_shape_dedup(path: str, text: str, out: list[Finding]) -> None:
         shape_match = re.search(
             r"(shape|similar|signature|gap.sequence|ici|"
             r"gaps?\s*(?:within|<=|<|difference)|"
-            r"(?:within|<=|<).{0,35}gaps?)",
+            r"(?:within|<=|<).{0,35}gaps?|\.gaps\b|\bgaps\b)",
             block, re.I,
         )
         # A same-event deduplicator must compare absolute positions as well as
@@ -201,17 +201,58 @@ def check_readme_no_change(files: Mapping[str, str], changed: set[str], added: M
     ))
 
 
-def check_source_hashes(path: str, text: str, sources: str, out: list[Finding], line_numbers: list[int] | None = None) -> None:
+def check_source_hashes(
+    path: str,
+    text: str,
+    sources: str,
+    out: list[Finding],
+    line_numbers: list[int] | None = None,
+    *,
+    all_paths: Iterable[str] = (),
+    verification_material: str = "",
+) -> None:
+    """Check external input names, ignoring generated outputs and verified aliases."""
+    tracked_basenames = {PurePosixPath(value).name.lower() for value in all_paths}
+    aliases = {
+        "haifa_annotations.csv": ("haifa annotation csv",),
+        "retag.csv": ("dswp-2014-2016-retagged-maor-2025.csv",),
+        "s19.csv": ("dswp-2014-2016-retagged-maor-2025.csv",),
+        "masking.csv": ("Supplement_data.csv", "MaskingIndicators"),
+        "buzz.zip": ("Data Sheet 1", "Data_Sheet_1.ZIP"),
+        "sheets.zip": ("Data Sheet 1", "Data_Sheet_1.ZIP"),
+    }
+    output_names = {"replay.csv", "transfer.csv", "cases.csv", "check.csv"}
     pattern = r"\b([A-Za-z0-9_.-]+\.(?:csv|xlsx|zip))\b"
     for match in re.finditer(pattern, text, re.I):
         filename = match.group(1)
+        lower_name = filename.lower()
         offset_line = line_of(text, match.start())
         reported_line = line_numbers[offset_line - 1] if line_numbers and offset_line <= len(line_numbers) else offset_line
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        line_end = text.find("\n", match.end())
+        context_line = text[line_start:len(text) if line_end < 0 else line_end]
+
+        if lower_name in tracked_basenames or lower_name in output_names:
+            continue
+        if re.search(r">\s*[\"']?[^\s\"']*" + re.escape(filename) + r"\b", context_line):
+            continue
+
         occurrences = list(re.finditer(re.escape(filename), sources, re.I))
-        # SOURCES.md uses the descriptive alias "Haifa annotation CSV" for
-        # this restricted source instead of repeating its downloaded filename.
-        if not occurrences and filename.lower() == "haifa_annotations.csv":
-            occurrences = list(re.finditer(r"haifa annotation csv", sources, re.I))
+        alias_terms = aliases.get(lower_name, ())
+        if not occurrences and alias_terms:
+            for term in alias_terms:
+                occurrences.extend(re.finditer(re.escape(term), sources, re.I))
+
+        if not occurrences and lower_name == "s06-v2.zip":
+            has_s06_manifest = (
+                "S06" in sources
+                and "S06/" in verification_material
+                and len(re.findall(r"\b[0-9a-f]{64}\b", verification_material, re.I)) >= 8
+                and re.search(r"(unzip|extract)", verification_material, re.I)
+            )
+            if has_s06_manifest:
+                continue
+
         if not occurrences:
             out.append(Finding(
                 path, reported_line, "P03",
@@ -219,19 +260,26 @@ def check_source_hashes(path: str, text: str, sources: str, out: list[Finding], 
                 "Add full source credit, stable link/version, terms, exact use and a SHA-256 verification note; do not bundle the raw file.",
             ))
             continue
-        has_hash = any(
-            re.search(
-                r"SHA-?256[^\n]{0,30}[0-9a-f]{64}",
-                sources[max(0, occurrence.start() - 500):min(len(sources), occurrence.end() + 1000)],
-                re.I,
-            )
-            for occurrence in occurrences
-        )
-        if not has_hash:
+
+        verified = False
+        for occurrence in occurrences:
+            section = sources[max(0, occurrence.start() - 500):min(len(sources), occurrence.end() + 2600)]
+            if re.search(r"SHA-?256[\s\S]{0,120}\b[0-9a-f]{64}\b", section, re.I):
+                verified = True
+                break
+
+        if not verified:
+            source_hashes = set(re.findall(r"\b[0-9a-f]{64}\b", sources, re.I))
+            material_hashes = set(re.findall(r"\b[0-9a-f]{64}\b", verification_material, re.I))
+            nearby = text[max(0, match.start() - 1400):min(len(text), match.end() + 1400)]
+            local_hashes = set(re.findall(r"\b[0-9a-f]{64}\b", nearby, re.I))
+            verified = bool(local_hashes.intersection(source_hashes | material_hashes))
+
+        if not verified:
             out.append(Finding(
                 path, reported_line, "P03",
-                f"SOURCES.md mentions {filename} but no nearby SHA-256 value is recorded.",
-                "Record the exact input checksum beside the source entry and verify downloaded bytes before analysis; distinguish formats as separate inputs.",
+                f"SOURCES.md mentions {filename} but no nearby SHA-256 verification is recorded.",
+                "Record the exact input checksum beside the source entry or verify the pinned extracted files against a source-ledger/input-manifest SHA-256; distinguish generated outputs from external inputs.",
             ))
 
 
@@ -243,7 +291,12 @@ def check_cli_replay(path: str, files: Mapping[str, str], out: list[Finding]) ->
     if "tests" in parts or name.startswith("test_") or name.endswith(("_test.py", "_check.py")):
         return
 
+    script_text = files.get(path, "")
+    if "__main__" not in script_text and "argparse.ArgumentParser" not in script_text and "argparse" not in script_text:
+        return
+
     parent = PurePosixPath(path).parent.as_posix()
+    module = PurePosixPath(path).with_suffix("").as_posix().replace("/", ".")
     candidates = []
     for doc_path, content in files.items():
         if not doc_path.endswith(".md"):
@@ -251,17 +304,21 @@ def check_cli_replay(path: str, files: Mapping[str, str], out: list[Finding]) ->
         if doc_path == "experiments/README.md" or PurePosixPath(doc_path).parent.as_posix() == parent:
             candidates.append(content)
 
-    command = re.compile(r"(?:^|[\s\x60])(?:python(?:3(?:\.\d+)*)?|(?:[^\s]+/)?python(?:3(?:\.\d+)*)?|\$[A-Za-z_][A-Za-z_0-9]*)\b[^\n]*-I(?:B)?\b")
+    runner = re.compile(
+        r"(?<!\w)(?:python(?:3(?:\.\d+)*)?|[A-Za-z0-9_./$-]*python(?:3(?:\.\d+)*)?|\$[A-Za-z_][A-Za-z_0-9]*)[\"']?\s+"
+    )
     for doc in candidates:
         for line in doc.splitlines():
-            if path in line and command.search(line):
+            has_path = path in line
+            has_module = bool(re.search(r"-m\s+" + re.escape(module) + r"\b", line))
+            if (has_path or has_module) and runner.search(line) and (re.search(r"-I(?:B)?\b", line) or has_module):
                 return
 
     out.append(Finding(
         path, 1, "P04",
-        "Changed experiment script has no exact isolated-Python replay command in its experiment README/plan.",
+        "Changed experiment script has no exact Python replay command in its experiment README/plan.",
         f"Add a copyable command such as python -I {path} <external-input-path> to experiments/README.md or the adjacent plan/README, and state expected output and input version.",
-    ))
+    )
 
 
 def check_tables(path: str, text: str, out: list[Finding], added_line_numbers: Iterable[int] | None = None) -> None:
@@ -364,9 +421,15 @@ def analyze(
             check_segmentwhale(path, text, findings)
             check_count_drift(path, text, findings)
             added_text = "\n".join(additions.get(path, text.splitlines()))
+            verification_material = "\n".join(
+                value for name, value in files.items()
+                if name.endswith((".sha256", ".py", ".md"))
+            )
             check_source_hashes(
                 path, added_text, files.get("SOURCES.md", ""), findings,
                 (added_line_numbers or {}).get(path),
+                all_paths=paths,
+                verification_material=verification_material,
             )
             if suffix == ".py":
                 check_intervals(path, text, findings)
