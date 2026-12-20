@@ -318,7 +318,7 @@ def check_cli_replay(path: str, files: Mapping[str, str], out: list[Finding]) ->
         path, 1, "P04",
         "Changed experiment script has no exact Python replay command in its experiment README/plan.",
         f"Add a copyable command such as python -I {path} <external-input-path> to experiments/README.md or the adjacent plan/README, and state expected output and input version.",
-    )
+    ))
 
 
 def check_tables(path: str, text: str, out: list[Finding], added_line_numbers: Iterable[int] | None = None) -> None:

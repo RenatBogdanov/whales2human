@@ -56,7 +56,7 @@ def main() -> int:
                     ],
                     cwd=root, text=True, capture_output=True, check=False,
                 )
-                if result.returncode not in (0, 1):
+                if result.returncode != 0:
                     errors += 1
                     print(f"PR #{number}: ERROR (validator exit {result.returncode})")
                     print(result.stderr.strip())
