@@ -192,6 +192,10 @@ def check_source_hashes(path: str, text: str, sources: str, out: list[Finding], 
         offset_line = line_of(text, match.start())
         reported_line = line_numbers[offset_line - 1] if line_numbers and offset_line <= len(line_numbers) else offset_line
         occurrences = list(re.finditer(re.escape(filename), sources, re.I))
+        # SOURCES.md uses the descriptive alias "Haifa annotation CSV" for
+        # this restricted source instead of repeating its downloaded filename.
+        if not occurrences and filename.lower() == "haifa_annotations.csv":
+            occurrences = list(re.finditer(r"haifa annotation csv", sources, re.I))
         if not occurrences:
             out.append(Finding(
                 path, reported_line, "P03",

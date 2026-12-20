@@ -85,6 +85,13 @@ class GuardrailTests(unittest.TestCase):
         text = "| A | B |\n| --- | --- |\n| one | two | three |\n"
         self.rule({"LOG.md": text}, ["LOG.md"], "P05")
 
+    def test_haifa_source_alias_and_record_hash(self):
+        files = {
+            "experiments/demo.py": "# external input: Haifa_annotations.csv\n",
+            "SOURCES.md": "## S05\nHaifa annotation CSV from the source archive. SHA-256 " + "d" * 64 + "\n",
+        }
+        self.no_rule(files, ["experiments/demo.py"], "P03")
+
     def test_source_use_log_mention_does_not_hide_later_hash(self):
         filename = "data.csv"
         sources = (
