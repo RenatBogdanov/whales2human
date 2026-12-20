@@ -2682,3 +2682,5 @@ The benchmark includes an explicit clean SegmentWhale qualification control, so 
 No raw CSV, workbook, audio, annotation row or private file is included. The source ledger already records S01 sperm-whale-dialogues.csv SHA-256 1856c8bf915cc5ae6f928aaa2036cbbc6ad8840bb6e4f6a96aaeb96953215da2 and S05 Haifa_annotations.csv SHA-256 a5be2fc8c5f35efd3b5f815de7c9fcd4791e1e1e1e7eda8c116e399372f1e5b7; both source files remain external and must not be copied into this repository.
 
 The PR-specific rows in LOG.md, DISCOVERY_REVIEWS.md and SOURCES.md are intentionally reserved for a real PR number and its final review outcome. This branch is prepared separately while the contributor's #222 remains open. The README discovery table is unchanged because this infrastructure contribution changes no biological finding.
+
+The CI validator compares against the canonical upstream/main ref rather than the fork's potentially stale main branch, so inherited upstream changes are not misreported as new PR changes.
