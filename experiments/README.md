@@ -522,6 +522,26 @@ roles (1 wearer, 0 pooled others, −1 unknown), lag, A and B gaps
 in seconds, baseline and updated quick probabilities, and Brier
 saving. Audio rows give recording, row pair, minimum within-series
 and maximum between-series correlations. Remote sheets have no header.
+## Ending silence
+
+[Plan](ending_silence-plan.md) · [analysis](ending_silence.py) · [independent check](verify_t03.py) · [result](../theories/current/endings.md).
+The T03 annotation-flow check reuses the S01 dialogues CSV from
+[Start with one file](#start-with-one-file) and the S05 Haifa CSV from
+[Other recordings](#other-recordings). Python 3.11+, no extra packages.
+The analysis imports the unchanged W01 rule from [closing.py](closing.py)
+and refuses to run unless the replay matches the published counts.
+
+```sh
+python3 -I experiments/ending_silence.py "$D/S01/sperm-whale-dialogues.csv" "$D/S05/Haifa_annotations.csv" --check
+python3 -I experiments/verify_t03.py "$D/S01/sperm-whale-dialogues.csv" "$D/S05/Haifa_annotations.csv"
+```
+
+Expect S01 62 scored hits, median ratio 0.86 (19/62 above baseline,
+9/19 role-windows, zero continuations under 0.3 s), and S05 77 hits,
+ratio 1.02 (40/77, 10/16 role-windows). The second command recomputes the
+eighteen decisive numbers with an independent parser and must print
+`VERIFICATION: PASS`. Each `cut candidate` line names the window and role
+where a same-role follow-up starts under 0.6 s: the audio recount targets.
 
 ## Contributions
 
