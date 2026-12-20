@@ -2684,3 +2684,5 @@ No raw CSV, workbook, audio, annotation row or private file is included. The sou
 The PR-specific rows in LOG.md, DISCOVERY_REVIEWS.md and SOURCES.md are intentionally reserved for a real PR number and its final review outcome. This branch is prepared separately while the contributor's #222 remains open. The README discovery table is unchanged because this infrastructure contribution changes no biological finding.
 
 The CI validator compares against the canonical upstream/main ref rather than the fork's potentially stale main branch, so inherited upstream changes are not misreported as new PR changes.
+
+M01 qualification examples include explicit statements that S05 annotation labels cannot independently establish caller identity; these are covered by a regression test to prevent warnings on documented corrections.
