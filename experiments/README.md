@@ -2627,3 +2627,58 @@ separate May reader and enumerated training peers and local ratios
 again. It recovered all 77 primary rows and their four errors.
 A numerical search on each linear interval of each guard set checked
 the exact ceilings. All 24 April assignments were recounted.
+
+
+## PR and methodology guardrail validator
+
+The repository history contains repeated review costs that are mechanical to flag before maintainer review. This tool is an advisory, standard-library-only preflight; it does not score biology, validate source permissions, execute submitted code, download datasets or replace human review.
+
+### What the audit found
+
+- **Label semantics:** PR #159 reconstructed all 5,731 S05 SegmentWhale values from timing and original row order at 1 ns precision. A repeated label therefore cannot independently establish a repeated caller. Merged PR #167 explicitly treats the field as an overlap index.
+- **Intervals and censoring:** #149 review required a nonnegative lower bound when testing post-ending resumption. Negative intervals are overlaps; rows with no successor are right-censored, not positive intervals.
+- **Selection and inference:** #222 and methodology issue #173 identified a shape-only cross-window deletion without absolute-time overlap, row/coda resampling despite a cluster-level plan, hit/non-hit comparison groups that were not disjoint, and the need to reconcile a frozen-plan selection count like-for-like. The corrected same-label successor recount left a documented 93-row difference from a preliminary 2,381-row estimate; no exclusion should be invented to force agreement.
+- **Submission hygiene:** #149/#159 review requested no-change history in this file rather than the README discovery table. #151 and #159 demonstrate good practice: exact replay commands, pinned versions, source hashes and explicit limitations.
+- **Record integrity:** upstream LOG.md currently contains a malformed F05 row in its four-column Open tracks table: the contribution-shaped row has eight columns. The benchmark preserves this known defect as a data-free canary; it does not silently rewrite the history.
+
+### Rules
+
+| Rule | What it flags |
+| --- | --- |
+| M01 | Unqualified use of S05 SegmentWhale as caller/individual identity |
+| M02 | Negative interval bounds used as post-ending resumption, or right-censoring conflated with positive intervals |
+| M03 | Cross-window/shape dedup without absolute-time matching |
+| M04 | Row/coda bootstrap where the stated independent unit is a cluster |
+| M05 | Potential overlap between hit subset and comparison baseline |
+| M06 | Unreconciled expected-versus-observed selection counts |
+| P01 | README changed despite a new no-discovery review entry |
+| P02 | Restricted raw source CSVs staged in the repository |
+| P03 | Referenced CSV/XLSX/ZIP source lacks a nearby SHA-256 record in SOURCES.md |
+| P04 | Changed experiment script lacks an exact replay command |
+| P05 | Malformed Markdown table rows/separators or broken added relative links in the three record files |
+
+Diagnostics are deterministic and include path, line, rule, explanation and suggested fix. Findings are advisory by default. The --strict option returns exit status 1 when any finding exists.
+
+### Run locally
+
+From the repository root:
+
+```sh
+python -I -m unittest discover -s tests -v
+python -I tests/guardrail_benchmark.py
+git remote add upstream https://github.com/DenisSergeevitch/whales2human.git  # once, if absent
+git fetch upstream main
+python -I scripts/validate_pr_guardrails.py --base upstream/main
+```
+
+Use python -I scripts/validate_pr_guardrails.py without --base for a full-tree advisory scan. Use --strict only when a local script needs a nonzero exit on findings. The CI workflow is deliberately non-blocking, uses read-only contents permission, and runs on the dedicated branch, pull requests and manual dispatch.
+
+### Frozen benchmark and current result
+
+The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **22** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
+
+The benchmark includes an explicit clean SegmentWhale qualification control, so the mere appearance of the field does not cause a warning. A benchmark pass measures only these frozen cases; it does not establish scientific validity or guarantee that every failure mode is detected.
+
+No raw CSV, workbook, audio, annotation row or private file is included. The source ledger already records S01 sperm-whale-dialogues.csv SHA-256 1856c8bf915cc5ae6f928aaa2036cbbc6ad8840bb6e4f6a96aaeb96953215da2 and S05 Haifa_annotations.csv SHA-256 a5be2fc8c5f35efd3b5f815de7c9fcd4791e1e1e1e7eda8c116e399372f1e5b7; both source files remain external and must not be copied into this repository.
+
+The PR-specific rows in LOG.md, DISCOVERY_REVIEWS.md and SOURCES.md are intentionally reserved for a real PR number and its final review outcome. This branch is prepared separately while the contributor's #222 remains open. The README discovery table is unchanged because this infrastructure contribution changes no biological finding.

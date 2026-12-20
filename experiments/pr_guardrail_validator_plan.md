@@ -76,3 +76,8 @@ Separate synthetic canaries will exercise: a missing SHA-256 note, a missing CLI
 ## 5. Scope exclusions
 
 The validator will not parse raw biological tables, download or hash remote files, decide whether data are licensed, infer whale identities, judge whether an analysis is scientifically valid, or auto-edit the three record files. It reports review cues, not scientific verdicts. It must not scan or execute untrusted PR code. It must not add dependencies, raw data, notebooks or large artifacts.
+
+
+## Post-freeze benchmark amendment — 2026-12-21
+
+During the final inspection of the upstream LOG.md Open tracks table, an additional concrete defect was found: the second F05 row for #140 has the eight-column Contributions shape but appears inside the four-column Open tracks table (upstream line 54). The exact row is retained as data-free fixture R09 in tests/guardrail_benchmark.py. This addition is logged after the original plan commit; it does not change any acceptance threshold. The implemented benchmark therefore has nine historical positive-pattern fixtures and five clean merged controls. The 75% minimum catch-rate still applies, which requires at least 7/9 cases to be caught. The initial frozen plan's 6/8 count describes the benchmark before R09 and remains preserved above.
