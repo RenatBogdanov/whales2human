@@ -102,7 +102,7 @@ class GuardrailTests(unittest.TestCase):
         self.rule(files, ["experiments/demo.py"], "P03")
 
     def test_missing_cli_command(self):
-        files = {"experiments/demo.py": "print('analysis')\n", "experiments/README.md": "No command yet.\n"}
+        files = {"experiments/demo.py": "if __name__ == '__main__':\n    print('analysis')\n", "experiments/README.md": "No command yet.\n"}
         self.rule(files, ["experiments/demo.py"], "P04")
 
     def test_adjacent_plan_replay_command_is_accepted(self):
@@ -165,7 +165,7 @@ class GuardrailTests(unittest.TestCase):
         digest = "b" * 64
         files = {
             "experiments/demo.py": "# input retag.csv\nEXPECTED = \"" + digest + "\"\n",
-            "SOURCES.md": "Original dataset.csv SHA-256 " + digest + "\n",
+            "SOURCES.md": "dswp-2014-2016-retagged-maor-2025.csv SHA-256 " + digest + "\n",
         }
         self.no_rule(files, ["experiments/demo.py"], "P03")
 
@@ -179,14 +179,16 @@ class GuardrailTests(unittest.TestCase):
         self.no_rule(files, ["experiments/demo.py"], "P03")
 
     def test_s06_transport_archive_uses_extracted_file_hash_manifest(self):
+        manifest = "".join(
+            ("a" * 64) + "  S06/file_%02d.mat\n" % index
+            for index in range(8)
+        )
         files = {
             "experiments/README.md": 'curl -o "$D/s06-v2.zip" archive-url\nunzip "$D/s06-v2.zip"\n',
             "SOURCES.md": "## S06 depth and posture\nMendeley data release S06\n",
+            "experiments/inputs.sha256": manifest,
         }
-        self.no_rule(
-            files, ["experiments/README.md"], "P03",
-            verification_material="S06/sw14_106.mat " + "a" * 64 + "\nunzip extracted S06 files"
-        )
+        self.no_rule(files, ["experiments/README.md"], "P03")
 
     def test_quoted_environment_runner_is_recognized(self):
         files = {
