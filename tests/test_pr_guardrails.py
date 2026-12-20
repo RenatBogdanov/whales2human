@@ -22,6 +22,10 @@ class GuardrailTests(unittest.TestCase):
     def test_qualified_segmentwhale_is_not_flagged(self):
         self.no_rule({"x.md": "SegmentWhale is an overlap index, not caller continuity."}, ["x.md"], "M01")
 
+    def test_explicit_correction_wording_is_not_flagged(self):
+        text = "PR #159 reconstructed SegmentWhale from row order; it cannot independently establish caller identity."
+        self.no_rule({"x.md": text}, ["x.md"], "M01")
+
     def test_negative_gap_bound(self):
         self.rule({"x.py": "return after < w"}, ["x.py"], "M02")
 

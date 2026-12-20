@@ -36,8 +36,10 @@ def check_segmentwhale(path: str, text: str, out: list[Finding]) -> None:
         "not evidence", "not proof", "not a caller", "not caller identity",
         "not an identity", "does not identify", "do not identify",
         "cannot identify", "can't identify", "cannot establish",
-        "does not establish", "overlap index", "annotation label",
-        "local annotation", "not biological identity", "not caller continuity",
+        "does not establish", "cannot independently establish", "do not establish",
+        "not evidence that", "labels are not caller identities",
+        "overlap index", "annotation label", "local annotation",
+        "not biological identity", "not caller continuity",
     )
     lines = text.splitlines()
     for i, line in enumerate(lines):

@@ -2635,7 +2635,7 @@ The repository history contains repeated review costs that are mechanical to fla
 
 ### What the audit found
 
-- **Label semantics:** PR #159 reconstructed all 5,731 S05 SegmentWhale values from timing and original row order at 1 ns precision. A repeated label therefore cannot independently establish a repeated caller. Merged PR #167 explicitly treats the field as an overlap index.
+- **Label semantics:** PR #159 reconstructed all 5,731 S05 SegmentWhale annotation labels from timing and original row order at 1 ns precision; those labels cannot independently establish caller identity. The earlier identity interpretation is withdrawn. Merged PR #167 explicitly treats the field as an overlap index.
 - **Intervals and censoring:** #149 review required a nonnegative lower bound when testing post-ending resumption. Negative intervals are overlaps; rows with no successor are right-censored, not positive intervals.
 - **Selection and inference:** #222 and methodology issue #173 identified a shape-only cross-window deletion without absolute-time overlap, row/coda resampling despite a cluster-level plan, hit/non-hit comparison groups that were not disjoint, and the need to reconcile a frozen-plan selection count like-for-like. The corrected same-label successor recount left a documented 93-row difference from a preliminary 2,381-row estimate; no exclusion should be invented to force agreement.
 - **Submission hygiene:** #149/#159 review requested no-change history in this file rather than the README discovery table. #151 and #159 demonstrate good practice: exact replay commands, pinned versions, source hashes and explicit limitations.
@@ -2675,7 +2675,7 @@ Use python -I scripts/validate_pr_guardrails.py without --base for a full-tree a
 
 ### Frozen benchmark and current result
 
-The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **23** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
+The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **24** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
 
 The benchmark includes an explicit clean SegmentWhale qualification control, so the mere appearance of the field does not cause a warning. The source-ledger matcher also accepts the documented S05 alias “Haifa annotation CSV” for the downloaded `Haifa_annotations.csv` name, provided the nearby SHA-256 entry is present. A benchmark pass measures only these frozen cases; it does not establish scientific validity or guarantee that every failure mode is detected.
 
