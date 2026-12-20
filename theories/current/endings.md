@@ -18,7 +18,7 @@ The annotated boundary therefore matches a real pause in the caller's stream, bu
 
 ## Remaining decisive test
 
-The 18 candidate joins (3 on S01, 15 S05, listed by the script) are the exact places where a missed click could still hide. A blind audio recount of those boundaries — the [waveform search](https://github.com/DenisSergeevitch/whales2human/pull/7) with its positive control repaired, or an equivalent detector — settles the annotation-cut question for these collections. An independently annotated recording from another clan remains the transfer test.
+The 18 candidate joins (3 on S01, 15 on S05, listed by the script) are the exact places where a missed click could still hide. A blind audio recount of those boundaries — the [waveform search](https://github.com/DenisSergeevitch/whales2human/pull/7) with its positive control repaired, or an equivalent detector — settles the annotation-cut question for these collections. An independently annotated recording from another clan remains the transfer test.
 
 ## Proposed test (original)
 
