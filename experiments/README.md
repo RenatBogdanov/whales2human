@@ -920,3 +920,19 @@ metres. Positive gain favors the buzz adjustment.
 
 For the [hour check](../theories/failed/buzz-depth.md#hour-labels), append --minus-two-hours
 to the buzz_depth.py command. Only hour labels should change.
+
+## T03 same-role ending-silence audit
+
+This is a post-hoc methodological audit, not a new preregistered biological test. See the [audit plan](ending_silence_audit_plan.md), [S01 report](ending_silence_audit_s01.md), [draft PR #222](https://github.com/DenisSergeevitch/whales2human/pull/222), and upstream [issue #173](https://github.com/DenisSergeevitch/whales2human/issues/173).
+
+The S01-only primary parser checks the pinned public CSV SHA-256, applies the submitted package's first cross-tag preprocessing step, retains the 11 additional same-tag / different-window shape matches, and reports the row funnel, date-level and role-window lag summaries, nested cluster bootstrap, length-matched sensitivity, short-interval candidates and disjoint transition counts. The second parser is independently written from the raw CSV and asserts the main row counts and candidates.
+
+```sh
+D="$HOME/whales2human-inputs"
+mkdir -p "$D"
+curl -fLsS https://raw.githubusercontent.com/Project-CETI/sw-combinatoriality/7228c8eed2cc27ddd23b74c51aeccec9d762389e/data/sperm-whale-dialogues.csv -o "$D/sperm-whale-dialogues.csv"
+python3 -I experiments/ending_silence_audit_s01.py "$D/sperm-whale-dialogues.csv" --json "$D/ending-silence-s01.json"
+python3 -I experiments/ending_silence_audit_s01_check.py "$D/sperm-whale-dialogues.csv"
+```
+
+The pinned S01 workflow first replays the original project W01 scorer, then runs the new analysis and independently written count checker. The first audit workflow [completed successfully](https://github.com/RenatBogdanov/whales2human/actions/runs/50663726994); its checker printed **PASS** and its [JSON artifact is available here](https://github.com/RenatBogdanov/whales2human/actions/runs/50663726994/artifacts/17380907427). A new run against the current upstream base is triggered by this merge. S01 result: 71/74 W01 triggered calls replayed; 62 same-label hit pairs scored; hit/baseline median ratio 0.862 (role-window median 0.965; date-first bootstrap 95% interval 0.712–1.781). This is an annotation-row result, not evidence of animal identity or biological silence. S05 remains pending independent retrieval and verification.
