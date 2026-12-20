@@ -2645,7 +2645,7 @@ The repository history contains repeated review costs that are mechanical to fla
 
 | Rule | What it flags |
 | --- | --- |
-| M01 | Unqualified use of S05 SegmentWhale as caller/individual identity |
+| M01 | Unqualified S05 caller-identity claims; the annotation is not evidence of caller continuity |
 | M02 | Negative interval bounds used as post-ending resumption, or right-censoring conflated with positive intervals |
 | M03 | Cross-window/shape dedup without absolute-time matching |
 | M04 | Row/coda bootstrap where the stated independent unit is a cluster |
@@ -2675,7 +2675,7 @@ Use python -I scripts/validate_pr_guardrails.py without --base for a full-tree a
 
 ### Frozen benchmark and current result
 
-The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **24** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
+The frozen pattern benchmark uses nine small, data-free historical-pattern fixtures (R01–R09) and five clean merged controls (#151, #159, #167, #306 and #387). These are targeted excerpts representing review patterns, **not full historical commit checkouts or replays of source CSVs**. Acceptance thresholds remain at least 75% bug-pattern catch and no more than 20% clean-control false positives. The current replay catches **9/9 (100.0%)** and flags **0/5 (0.0%)** clean controls. All **25** unit tests pass. The local benchmark took **0.003 s**; the validator took under **0.01 s** on the isolated tool workspace. CI is the repository-level replay.
 
 The benchmark includes an explicit clean SegmentWhale qualification control, so the mere appearance of the field does not cause a warning. The source-ledger matcher also accepts the documented S05 alias “Haifa annotation CSV” for the downloaded `Haifa_annotations.csv` name, provided the nearby SHA-256 entry is present. A benchmark pass measures only these frozen cases; it does not establish scientific validity or guarantee that every failure mode is detected.
 
