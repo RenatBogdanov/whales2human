@@ -20,10 +20,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Unit tests
-        continue-on-error: true
         run: python -I -m unittest discover -s tests -v
       - name: Frozen historical-pattern benchmark
-        continue-on-error: true
         run: python -I tests/guardrail_benchmark.py
       - name: Advisory repository validator
         continue-on-error: true
