@@ -2,8 +2,6 @@
 
 Each entry records how a pull request affected the [published discoveries](README.md#discoveries-so-far). See the [experiment log](LOG.md) for the comparisons, contributors and next steps.
 
-
-
 *Reviewed 2026-12-22 in [PR #222](https://github.com/DenisSergeevitch/whales2human/pull/222). No discovery changed. The S01 audit finds 3,030 raw rows, 2,759 after the first package filter and 2,748 after the additional shape filter, compared with the frozen plan's 2,381 total across seven dates (+367 after both filters). The 93 difference applies only if that total is reinterpreted as a same-label-successor count. The S01 hit/baseline median is 0.862; S05's 77-pair median is 1.019 but comes from one encounter with overlap-derived local labels. This remains an annotation-level audit, not evidence of a biological pause or a resolution of T03.*
 
 *Reviewed 2026-12-21 in [#193](https://github.com/DenisSergeevitch/whales2human/pull/193). The [per-clan length split](discoveries/closing-clan-ceiling.md) of the 129 matched cases gives PALI 9/9 vs 9.00 and SH 5/9 vs 1.00 on ≥12-click forecasts. The SH excess includes +2 on 2007-10-11 and 2008-09-23 and −1 on 2013-05-22. That split describes these samples and does not establish the cause of the clan difference. Launch and #46 counts unchanged.*
