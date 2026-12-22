@@ -28045,3 +28045,33 @@ The second script shares the ten locators and recomputes labels
 and range limits (240.798 and 31.265 m) from the original files.
 No new manual assignments.
 
+## T03 · Same-label ending-silence audit
+
+[Post-hoc audit plan](ending_silence_audit_plan.md) · [S01 results](ending_silence_audit_s01.md) · [S05 results](ending_silence_audit_s05.md). This is an annotation-level methodological audit, not a biological test. Keep downloaded source files outside the checkout.
+
+The [original frozen analysis plan](https://github.com/RenatBogdanov/whales2human/blob/e3759c7a9e43f7a378cf29425aca0d850cd96017/experiments/ending_silence-plan.md#L147-L149) describes 2,381 as the **total S01 coda count across seven development dates**, not as a same-label-successor count. On the pinned S01 source the audit sees 3,030 raw rows, 2,759 after the package's first cross-tag shape filter, and 2,748 after the disputed second shape filter (sensitivity only). The corresponding arithmetic differences from 2,381 are +649, +378 and +367. The original selection worksheet / row manifest does not exist, so the historical origin of the 2,381 estimate remains undocumented. The 93 difference (2,474 same-label successors minus 2,381) is only an alternative reading that treats the plan total as a linked-row eligibility count; it is not the primary discrepancy.
+
+The primary S01 analysis retains the 11 same-tag/different-window shape matches because none of their absolute annotated intervals overlaps. It scores 62 W01-hit pairs with a median hit/baseline ratio of 0.862; the role-window median is 0.965 and the date-first, role-window-second bootstrap interval is 0.712–1.781. The result does not support a longer same-label inter-annotation interval after a W01 hit.
+
+S05 reproduces 79/84 W01 hits and scores 77 hit/baseline pairs with a coda-weighted median ratio of 1.019. The 1.230 segment/label median and 1.914 length-matched sensitivity are descriptive and post hoc. All 17 recording segments belong to one birth encounter, and SegmentWhale labels are reconstructed from temporal overlap rather than independently verified caller identity.
+
+With Python 3.11+ and the project environment, download and verify the source bytes, then run both audits and their independent checks:
+
+```sh
+D="$HOME/whales2human-inputs"
+mkdir -p "$D"
+curl -fLsS 'https://raw.githubusercontent.com/Project-CETI/sw-combinatoriality/7228c8eed2cc27ddd23b74c51aeccec9d762389e/data/sperm-whale-dialogues.csv' -o "$D/s01.csv"
+echo '1856c8bf915cc5ae6f928aaa2036cbbc6ad8840bb6e4f6a96aaeb96953215da2  '"$D/s01.csv" | sha256sum -c -
+curl -fLsS 'https://drive.google.com/uc?export=download&id=15y5Yt0IKtH9wzFNWkyzNdDUnhp-a62Kn' -o "$D/s05-haifa.csv"
+echo 'a5be2fc8c5f35efd3b5f815de7c9fcd4791e1e1e1e7eda8c116e399372f1e5b7  '"$D/s05-haifa.csv" | sha256sum -c -
+curl -fLsS 'https://pmc-oa-opendata.s3.amazonaws.com/PMC13022504.1/41598_2025_27438_MOESM1_ESM.xlsx' -o "$D/s05-supplement.xlsx"
+echo 'b186685bc3d0eee0c188c21e47a23f57044bf6b973e6759e2e2777db8ddf4625  '"$D/s05-supplement.xlsx" | sha256sum -c -
+python3 -I experiments/closing.py --dominica "$D/s01.csv"
+python3 -I experiments/ending_silence_audit_s01.py "$D/s01.csv" --json "$D/s01-audit.json"
+python3 -I experiments/ending_silence_audit_s01_check.py "$D/s01.csv"
+python3 -I experiments/closing.py --birth "$D/s05-haifa.csv"
+python3 -I experiments/ending_silence_audit_s05.py "$D/s05-haifa.csv" --supplement-sha256 b186685bc3d0eee0c188c21e47a23f57044bf6b973e6759e2e2777db8ddf4625 --json "$D/s05-audit.json"
+python3 -I experiments/ending_silence_audit_s05_check.py "$D/s05-haifa.csv"
+```
+
+No source audio, CSV or supplementary workbook is redistributed. The machine-readable outputs are aggregate summaries only.
